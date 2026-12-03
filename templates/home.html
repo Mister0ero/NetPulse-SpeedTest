@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Application web de mesure du débit Internet, du téléchargement, de l'envoi et de la latence.">
+  <title>NetPulse — Test de débit</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('home') }}" aria-label="NetPulse, accueil">
+        <span class="brand-mark">N</span><span>NETPULSE</span>
+      </a>
+      <span class="status"><span class="status-dot"></span> OUTIL DE DIAGNOSTIC RÉSEAU</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">NETWORK PERFORMANCE / 01</p>
+      <h1>Votre connexion,<br><span>mesurée avec précision.</span></h1>
+      <p class="intro">Mesurez le débit descendant, le débit montant et la latence de votre connexion Internet.</p>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="notice {{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="panel" aria-labelledby="results-title">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">ANALYSE EN TEMPS RÉEL</p>
+          <h2 id="results-title">Résultats du test</h2>
+        </div>
+        <span class="unit">Mbps / ms</span>
+      </div>
+
+      {% if result %}
+      <div class="metrics">
+        <article class="metric primary">
+          <span class="metric-label">DOWNLOAD</span>
+          <strong>{{ "%.2f"|format(result.download) }}</strong>
+          <span class="metric-unit">Mbps</span>
+          <progress class="meter" value="{{ [result.download / 500 * 100, 100]|min }}" max="100" aria-label="Niveau du débit descendant"></progress>
+        </article>
+        <article class="metric">
+          <span class="metric-label">UPLOAD</span>
+          <strong>{{ "%.2f"|format(result.upload) }}</strong>
+          <span class="metric-unit">Mbps</span>
+          <progress class="meter" value="{{ [result.upload / 200 * 100, 100]|min }}" max="100" aria-label="Niveau du débit montant"></progress>
+        </article>
+        <article class="metric">
+          <span class="metric-label">PING</span>
+          <strong>{{ "%.1f"|format(result.ping) }}</strong>
+          <span class="metric-unit">ms</span>
+          <progress class="meter latency" value="{{ [result.ping / 200 * 100, 100]|min }}" max="100" aria-label="Niveau de latence"></progress>
+        </article>
+      </div>
+      <div class="metadata">
+        <div><span>FOURNISSEUR</span><strong>{{ result.isp }}</strong></div>
+        <div><span>PAYS</span><strong>{{ result.country or "Non disponible" }}</strong></div>
+        <div><span>SERVEUR</span><strong>{{ result.server }}</strong></div>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="pulse-icon" aria-hidden="true"><span></span></div>
+        <p class="empty-title">Prêt à mesurer votre connexion ?</p>
+        <p class="empty-copy">Lancez un test pour obtenir vos indicateurs réseau.</p>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('run_test') }}" id="test-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="run-button" id="run-button" type="submit">
+          <span class="button-label">LANCER LE TEST</span><span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+      </form>
+      <p class="fine-print" id="progress-message" aria-live="polite">Le test peut prendre jusqu'à une minute selon la connexion.</p>
+    </section>
+
+    <footer>
+      <span>NETPULSE / PROJECT</span>
+      <span>Mesures indicatives · Résultats variables selon le réseau</span>
+    </footer>
+  </main>
+</body>
+</html>
