@@ -8,6 +8,7 @@ from flask import Flask, flash, redirect, render_template, url_for, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
+from wtforms.validators import ValidationError
 
 csrf = CSRFProtect()
 limiter = Limiter(
@@ -15,7 +16,6 @@ limiter = Limiter(
     default_limits=[],
     storage_uri=os.getenv("RATELIMIT_STORAGE_URI", "memory://"),
 )
-
 
 def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
@@ -58,7 +58,7 @@ def create_app(test_config: dict | None = None) -> Flask:
             "img-src 'self' data:; object-src 'none'; base-uri 'self'; "
             "frame-ancestors 'none'; form-action 'self'"
         )
-        if request.is_secure:
+        if request_is_https(response):
             response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
@@ -91,6 +91,11 @@ def create_app(test_config: dict | None = None) -> Flask:
         return "Requête trop volumineuse.", 413
 
     return app
+
+
+def request_is_https(response: Any) -> bool:
+    # Enable HSTS only when TLS is actually terminated in front of this app.
+    return request.is_secure
 
 
 def perform_speed_test() -> dict:
